@@ -2,11 +2,11 @@
 # Global dipakai semua kategori. Kamu bisa override per kategori di bawah.
 # Hanya tampilan yang diatur di sini: material, nama, lore, dan posisi slot.
 # Aksi tombol tetap: add-32/add-16/add-1, remove-1/remove-16/remove-32,
-# back, chest (placeholder), confirm, dan item (slot item dinamis).
+# back, max-stak (slot 32 membuka mode max-stak), confirm, dan item (slot item dinamis).
 #
 # Slot 13 adalah slot item yang dibeli; jumlah stack mengikuti quantity.
 # Slot 10/11/12 = +32/+16/+1, slot 14/15/16 = -1/-16/-32.
-# Slot 31 = back, slot 32 = chest placeholder, slot 33 = confirm.
+# Slot 31 = back, slot 32 = tombol max-stak, slot 33 = confirm.
 
 global:
   title: "&eBeli {item}"
@@ -56,11 +56,11 @@ global:
       lore:
         - "&7Kembali ke kategori"
     "32":
-      action: chest
+      action: max-stak
       material: chest
-      name: "&7Chest"
+      name: "&8Max Stak"
       lore:
-        - "&7Fitur segera"
+        - "&7Mode max stack"
     "33":
       action: confirm
       material: emerald

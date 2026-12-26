@@ -2,7 +2,7 @@
 
 Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kategori, beli/jual lewat klik, dan currency fleksibel lewat Vault serta ExcellentEconomy. Plugin ini dikembangkan bertahap agar makin mirip ShopGUI+, dengan prioritas pada transaksi yang aman.
 
-> Status: 2026-12-26 — v1.2.44. Build `./mvnw clean package` hijau dengan 5 unit test. GUI pembelian berjumlah, tombol tambah/kurang, konfirmasi, dan `Shops/gui.yml` sudah ada; uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
+> Status: 2026-12-26 — v1.2.45. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
 
 > Catatan ExcellentEconomy: ExcellentEconomy 2.8.0 secara resmi mendukung Paper 1.21.8 sampai 26.1.2, bukan 26.3. Kalau Anda memakai Paper 26.3, verifikasi EE 2.8.0 berjalan di console dan uji transaksi `coins`. Kalau EE bermasalah, pilih salah satu: pakai EE versi yang mendukung 26.3, turunkan Paper ke 26.1.2, atau pakai Vault-only satu currency. cShop tetap bisa diload tanpa EE (`softdepend`), tetapi Vault wajib.
 
@@ -12,7 +12,7 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 - Default kategori `food.yml` tersedia di plugin, dengan dua halaman dan tombol navigasi.
 - Kategori bisa punya beberapa halaman; `previous` hanya halaman 2+, `back` hanya halaman 1, dan `next` tidak di halaman terakhir. Item mendukung lore custom.
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
-- Klik kiri/kanan pada item kategori membuka GUI pembelian berjumlah. GUI punya tombol `+32`/`+16`/`+1`, `-1`/`-16`/`-32`, slot item dengan jumlah stack sesuai quantity, back, chest placeholder, dan confirm. Quantity awal 1, maksimum `min(64, max stack item)`; tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32, dan `+16`/`-16` hanya jika maksimum ≥ 16. Beli sukses tetap memakai uang dan item; kalau inventory penuh, item drop di lokasi player. Kalau drop gagal, transaksi dibatalkan dan uang dikembalikan. Confirm menampilkan total memakai format currency dan berubah hijau/merah sesuai saldo. Setelah beli, GUI tetap terbuka dengan quantity sama.
+- Klik kiri/kanan pada item kategori membuka GUI pembelian berjumlah. GUI punya tombol `+32`/`+16`/`+1`, `-1`/`-16`/`-32`, slot item dengan jumlah stack sesuai quantity, tombol max-stak, back, dan confirm. Quantity awal 1, maksimum `min(64, max stack item)`; tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32, dan `+16`/`-16` hanya jika maksimum ≥ 16. Tombol max-stak disembunyikan untuk item max stack 1. Mode max-stak memakai tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, quantity 64 bundel untuk semua item yang mendukung, slot 13 berisi chest informasi max stack/total item/total harga, dan slot 32 `BUNDLE` kembali ke mode per-quantity. Beli sukses tetap memakai uang dan item; kalau inventory penuh, item drop di lokasi player. Kalau drop gagal, transaksi dibatalkan dan uang dikembalikan. Confirm menampilkan total memakai format currency dan berubah hijau/merah sesuai saldo. Setelah beli, GUI tetap terbuka dengan quantity sama.
 - `/sellhand` menjual seluruh stack item di main hand.
 - `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual main hand, semua inventory, dan offhand (tanpa armor). `/sell` tanpa argumen membuka chest jual.
 - Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke slot kosong hotbar/inventory (slot 0–35), bukan armor/offhand. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
@@ -26,7 +26,7 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 
 ## Batasan penting
 
-- GUI jual chest 6 baris tetap tanpa tombol/panel jumlah; tidak ada preview total. GUI pembelian kategori punya panel jumlah, tetapi tidak ada fitur chest penjualan; fitur itu di slot 32 GUI beli nanti.
+- GUI jual chest 6 baris tetap tanpa tombol/panel jumlah; tidak ada preview total. GUI pembelian kategori punya panel jumlah dan mode max-stak, tetapi belum ada fitur chest penjualan.
 - Item non-jual yang ada di chest jual dikembalikan ke inventory (slot kosong pertama) saat GUI ditutup. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain.
 - `/sellhand` hanya main hand, bukan offhand. `/sell [item]` dan `/sell handall` membaca inventory player dan bisa menyentuh armor/offhand sesuai scope, tapi tidak ender chest. `/sell all` hanya main hand, semua inventory, dan offhand; tidak armor. `/sell all` luas dan tanpa konfirmasi.
 - Penjualan masih memakai identitas material/plain; nama, lore, dan enchantment tidak dipakai sebagai validasi, jadi item meta berbeda bisa ikut dianggap sama atau tidak terdeteksi. Validasi identitas eksplisit belum ada.
@@ -106,7 +106,7 @@ Catatan: `saveDefaultConfig` hanya menyalin default bila `config.yml` belum ada.
 
 Kunci messages:
 
-- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `bought-dropped` (`{amount}`, `{item}`, `{price}`, `{dropped}`), `purchase-gui-open`, `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `page-nav-unavailable`, `sell-gui-open`, `sell-gui-partial`.
+- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `bought-dropped` (`{amount}`, `{item}`, `{price}`, `{dropped}`), `purchase-gui-open`, `max-stack-unavailable`, `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `page-nav-unavailable`, `sell-gui-open`, `sell-gui-partial`.
 
 ### `Shops/config.yml`
 
@@ -184,9 +184,13 @@ categories:
         name: "&a+32 porsi"
 ```
 
-`Aksi` yang didukung: `add-32`, `add-16`, `add-1`, `remove-1`, `remove-16`, `remove-32`, `back`, `chest`, `confirm`, dan `item` untuk slot item dinamis. Slot tanpa aksi dan material bukan `AIR` berfungsi sebagai dekoratif. Gunakan `material: AIR` untuk menyembunyikan slot. Slots di luar 0–35 diabaikan dengan warning.
+`Aksi` yang didukung: `add-32`, `add-16`, `add-1`, `remove-1`, `remove-16`, `remove-32`, `max-stak`, `back-to-quantity`, `info`, `back`, `chest`, `confirm`, dan `item` untuk slot item dinamis. Slot tanpa aksi dan material bukan `AIR` berfungsi sebagai dekoratif. Gunakan `material: AIR` untuk menyembunyikan slot. Slots di luar 0–35 diabaikan dengan warning.
 
-Aturan quantity: awal 1, maksimum `min(64, max stack item)`. Tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32; `+16`/`-16` hanya jika maksimum ≥ 16. Tombol `+1`/`-1` selalu muncul. Tambah/kurang clamp ke batas; kurang melewati 1 tetap 1. Slot 13 menampilkan item dengan `amount = quantity` dan lore tambahan `Jumlah`, `Harga/unit`, `Total`. Slot 33 confirm menampilkan total berwarna hijau/merah sesuai saldo; klik membeli. Setelah beli, GUI tetap terbuka dengan quantity sama. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
+Aturan quantity: awal 1, maksimum `min(64, max stack item)` untuk mode per-quantity. Tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32; `+16`/`-16` hanya jika maksimum ≥ 16. Tombol `+1`/`-1` selalu muncul. Tambah/kurang clamp ke batas; kurang melewati 1 tetap 1. Slot 13 menampilkan item dengan `amount = quantity` dan lore tambahan `Jumlah`, `Harga/unit`, `Total`. Slot 33 confirm menampilkan total berwarna hijau/merah sesuai saldo; klik membeli. Setelah beli, GUI tetap terbuka dengan quantity sama. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
+
+### `Shops/gui-max-stak.yml`
+
+File terpisah untuk mode max-stak, juga memakai `global` dan `categories.<id>` agar override per kategori tersendiri. Bedanya: quantity dihitung bundel, maksimum 64 bundel untuk semua item yang mendukung (max stack > 1), slot 13 adalah chest informasi, dan slot 32 memakai material `BUNDLE` untuk kembali ke mode per-quantity. Tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`; slot 13 chest menampilkan max stack item, `bundel/64`, total item (`bundel × max stack`), dan total harga. Mode max-stak tidak ditampilkan untuk item max stack 1. Pindah mode reset quantity ke 1.
 
 ### File kategori
 
@@ -294,11 +298,12 @@ Aturan lain:
 2. Klik ikon kategori di menu utama.
 3. Di menu kategori:
    - Klik kiri/kanan pada item membuka GUI pembelian berjumlah.
-   - Di GUI pembelian: `+32`/`+16`/`+1` menambah quantity, `-1`/`-16`/`-32` mengurangi, slot 13 menampilkan item dengan jumlah stack sesuai quantity, `Back` kembali ke halaman kategori, `Chest` placeholder, dan `Beli` memproses pembelian. Tombol `+32`/`-32` hanya muncul jika maksimum item ≥ 32; `+16`/`-16` hanya jika ≥ 16.
-   - Quantity awal 1, maksimum `min(64, max stack item)`. Tambah/kurang clamp ke batas; kurang dari 1 tetap 1.
-   - Slot item menampilkan lore `Jumlah`, `Harga/unit`, dan `Total` memakai format currency. Tombol Beli menampilkan total hijau jika cukup uang, merah jika kurang; klik saat cukup membeli.
-   - Setelah beli sukses, GUI tetap terbuka dengan quantity sama; pemain bisa membeli lagi. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
-   - Klik tombol kembali: kembali ke menu utama.
+   -   Di GUI per-quantity: `+32`/`+16`/`+1` menambah quantity, `-1`/`-16`/`-32` mengurangi, slot 13 menampilkan item dengan jumlah stack sesuai quantity, slot 32 chest membuka mode max-stak kalau max stack > 1, `Back` kembali ke halaman kategori, dan `Beli` memproses pembelian. Tombol `+32`/`-32` hanya muncul jika maksimum item ≥ 32; `+16`/`-16` hanya jika ≥ 16. Item max stack 1 tidak menampilkan tombol max-stak.
+     - Quantity awal 1, maksimum `min(64, max stack item)`. Tambah/kurang clamp ke batas; kurang dari 1 tetap 1.
+     - Slot item menampilkan lore `Jumlah`, `Harga/unit`, dan `Total` memakai format currency. Tombol Beli menampilkan total hijau jika cukup uang, merah jika kurang; klik saat cukup membeli.
+     - Setelah beli sukses, GUI tetap terbuka dengan quantity sama; pemain bisa membeli lagi. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
+     - Di mode max-stak: tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5` mengubah jumlah bundel (maks 64), slot 13 berisi chest informasi max stack, bundel/64, total item, dan total harga, slot 32 `BUNDLE` kembali ke mode per-quantity dengan quantity 1. Semua tombol tampil dan clamp ke batas.
+     - Klik tombol kembali: kembali ke menu utama.
    - Tombol previous hanya muncul di halaman 2+, back hanya di halaman 1, dan next tidak muncul di halaman terakhir. Klik tombol yang ada untuk pindah halaman/kembali.
 4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dan GUI pembelian dibatalkan.
 5. Pesan error menunjukkan uang kurang, inventory penuh, item tidak cukup, currency tidak tersedia, atau transaksi gagal.
@@ -324,7 +329,7 @@ Aturan lain:
 - Keberhasilan jual selalu memakai Action Bar, bukan chat: `/sellhand`, `/sell hand`, `/sell handall`, `/sell all`, `/sell [item] [jumlah]`, dan chest `/sell` menampilkan `+<nominal>`. Pada transaksi dengan beberapa currency, total ditampilkan per currency, dipisahkan ` | `. Error tetap chat.
 - `/sell [item]`, `/sell hand`, `/sell handall`, dan `/sell all` tidak membuka chest; mereka langsung menjual. Jika chest jual masih terbuka, command memberi pesan "GUI jual masih terbuka".
 
-Chest jual masih memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain. GUI pembelian kategori sudah punya panel jumlah, tetapi fitur chest di slot 32 GUI beli masih belum ada.
+Chest jual masih memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain. GUI pembelian kategori sudah punya panel jumlah dan mode max-stak, tetapi fitur chest penjualan belum ada.
 
 ## Build dan development
 
@@ -334,7 +339,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.44-des261044.jar` (Desember 26, 10:44). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.45-des261207.jar` (Desember 26, 12:07). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -377,7 +382,7 @@ Struktur utama:
 
 ## Limitations dan roadmap
 
-- GUI pembelian kategori sudah punya panel jumlah dan tombol tambah/kurang, tetapi sell all lewat GUI kategori belum ada dan fitur chest di slot 32 GUI beli belum ada. Perintah sell dan chest jual normal sudah ada.
+- GUI pembelian kategori sudah punya panel jumlah dan mode max-stak, tetapi sell all lewat GUI kategori belum ada dan fitur chest penjualan belum ada. Perintah sell dan chest jual normal sudah ada.
 - Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
 - `/sell all` luas dan tanpa konfirmasi, tetapi tidak armor; hati-hati saat memakainya.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
@@ -405,3 +410,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.42 | `food.yml` ikut disalin saat first run seperti `Example_block.yml`; `/sell` suggestion menaruh `hand`/`handall`/`all` di depan item dan menambah batas suggestion. |
 | 2026-12-26 | 1.2.43 | `/sell` tab completion hanya menampilkan `hand`/`handall`/`all`; item jual dihapus dari suggestion. |
 | 2026-12-26 | 1.2.44 | GUI pembelian berjumlah: klik kiri/kanan item kategori membuka GUI 4 baris, tombol `+32`/`+16`/`+1` dan `-1`/`-16`/`-32`, slot item dengan amount sesuai quantity, lore jumlah/unit/total, confirm hijau/merah, back, chest placeholder, dan inventory-full drop/refund. Ditambah `Shops/gui.yml` global + override per kategori untuk tampilan. |
+| 2026-12-26 | 1.2.45 | Mode max-stak: slot 32 chest membuka GUI bundle, slot 13 chest informasi max stack/bundel/64/total item/total harga, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali ke per-quantity. Ditambah `Shops/gui-max-stak.yml` terpisah; max stack 1 tanpa mode max-stak; pindah mode reset quantity. |

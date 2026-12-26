@@ -34,8 +34,8 @@ public class ShopManager {
     private final Map<String, Category> categories = new LinkedHashMap<>();
     private final Map<UUID, SellSession> sellSessions = new HashMap<>();
     private final Map<UUID, PurchaseSession> purchaseSessions = new HashMap<>();
-    private final Map<String, PurchaseGuiTemplate> purchaseGuiOverrides = new LinkedHashMap<>();
-    private PurchaseGuiTemplate globalPurchaseGui;
+    private GuiSet perQuantityGuis;
+    private GuiSet maxStackGuis;
 
     private static final int SELL_ROWS = 6;
     private static final int PURCHASE_ROWS = 4;
@@ -312,9 +312,17 @@ public class ShopManager {
     }
 
     public void openPurchaseGui(Player p, Category cat, int page, ShopItem si) {
+        openPurchaseGui(p, cat, page, si, PurchaseMode.PER_QUANTITY, 1);
+    }
+
+    public void openPurchaseGui(Player p, Category cat, int page, ShopItem si, PurchaseMode mode, int quantity) {
         if (cat == null || si == null) return;
         if (!si.canBuy()) {
             p.sendMessage(c(msg("not-for-sale")));
+            return;
+        }
+        if (mode == PurchaseMode.MAX_STACK && si.material.getMaxStackSize() <= 1) {
+            p.sendMessage(c(msg("max-stack-unavailable")));
             return;
         }
         if (purchaseSessions.containsKey(p.getUniqueId())) {
@@ -322,8 +330,10 @@ public class ShopManager {
             return;
         }
         int safePage = Math.max(0, Math.min(cat.pages.size() - 1, page));
-        PurchaseGuiTemplate template = purchaseGuiFor(cat.id);
-        PurchaseSession session = new PurchaseSession(cat, safePage, si, template, 1);
+        PurchaseGuiTemplate template = purchaseGuiFor(cat.id, mode);
+        if (template == null) return;
+        int safeQuantity = Math.max(1, Math.min(maxPurchaseQuantity(si, mode), quantity));
+        PurchaseSession session = new PurchaseSession(cat, safePage, si, template, mode, safeQuantity);
         PurchaseHolder holder = new PurchaseHolder(session);
         Inventory inv = Bukkit.createInventory(holder, PURCHASE_ROWS * 9, c(resolvePurchaseTitle(template.title, si)));
         session.gui = inv;
@@ -338,36 +348,43 @@ public class ShopManager {
         return (template == null ? "&eBeli {item}" : template).replace("{item}", name);
     }
 
-    private PurchaseGuiTemplate purchaseGuiFor(String categoryId) {
-        PurchaseGuiTemplate override = purchaseGuiOverrides.get(categoryId);
-        return override != null ? override : globalPurchaseGui;
+    private PurchaseGuiTemplate purchaseGuiFor(String categoryId, PurchaseMode mode) {
+        GuiSet set = mode == PurchaseMode.MAX_STACK ? maxStackGuis : perQuantityGuis;
+        return set == null ? null : set.forCategory(categoryId);
     }
 
     private void loadPurchaseGuis() {
-        File file = new File(plugin.getDataFolder(), "Shops/gui.yml");
-        PurchaseGuiTemplate global = defaultPurchaseGui();
-        purchaseGuiOverrides.clear();
-        if (file.exists()) {
-            YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
-            ConfigurationSection globalSection = y.getConfigurationSection("global");
-            if (globalSection != null) global = parsePurchaseGuiSection(globalSection);
-            if (global.title == null || global.title.isBlank()) global.title = "&eBeli {item}";
+        perQuantityGuis = loadGuiSet(
+                new File(plugin.getDataFolder(), "Shops/gui.yml"),
+                defaultPurchaseGui());
+        maxStackGuis = loadGuiSet(
+                new File(plugin.getDataFolder(), "Shops/gui-max-stak.yml"),
+                defaultMaxStackPurchaseGui());
+    }
 
-            ConfigurationSection categories = y.getConfigurationSection("categories");
-            if (categories != null) {
-                for (String id : categories.getKeys(false)) {
-                    ConfigurationSection section = categories.getConfigurationSection(id);
-                    if (section == null) continue;
-                    PurchaseGuiTemplate override = parsePurchaseGuiSection(section);
-                    PurchaseGuiTemplate merged = new PurchaseGuiTemplate();
-                    merged.title = override.title == null ? global.title : override.title;
-                    merged.slots.putAll(global.slots);
-                    merged.slots.putAll(override.slots);
-                    purchaseGuiOverrides.put(id, merged);
-                }
+    private GuiSet loadGuiSet(File file, PurchaseGuiTemplate defaultGlobal) {
+        GuiSet set = new GuiSet();
+        set.global = defaultGlobal;
+        if (!file.exists()) return set;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection globalSection = y.getConfigurationSection("global");
+        if (globalSection != null) set.global = parsePurchaseGuiSection(globalSection);
+        if (set.global.title == null || set.global.title.isBlank()) set.global.title = defaultGlobal.title;
+
+        ConfigurationSection categories = y.getConfigurationSection("categories");
+        if (categories != null) {
+            for (String id : categories.getKeys(false)) {
+                ConfigurationSection section = categories.getConfigurationSection(id);
+                if (section == null) continue;
+                PurchaseGuiTemplate override = parsePurchaseGuiSection(section);
+                PurchaseGuiTemplate merged = new PurchaseGuiTemplate();
+                merged.title = override.title == null ? set.global.title : override.title;
+                merged.slots.putAll(set.global.slots);
+                merged.slots.putAll(override.slots);
+                set.overrides.put(id, merged);
             }
         }
-        globalPurchaseGui = global;
+        return set;
     }
 
     private PurchaseGuiTemplate parsePurchaseGuiSection(ConfigurationSection section) {
@@ -426,7 +443,23 @@ public class ShopManager {
         addDefaultPurchaseSlot(template, 15, "red_stained_glass_pane", "&c-16", List.of("&7Kurang 16"), "remove-16");
         addDefaultPurchaseSlot(template, 16, "red_stained_glass_pane", "&c-32", List.of("&7Kurang 32"), "remove-32");
         addDefaultPurchaseSlot(template, 31, "compass", "&cBack", List.of("&7Kembali ke kategori"), "back");
-        addDefaultPurchaseSlot(template, 32, "chest", "&7Chest", List.of("&7Fitur segera"), "chest");
+        addDefaultPurchaseSlot(template, 32, "chest", "&8Max Stak", List.of("&7Mode max stack"), "max-stak");
+        addDefaultPurchaseSlot(template, 33, "emerald", "&aBeli", List.of(), "confirm");
+        return template;
+    }
+
+    private PurchaseGuiTemplate defaultMaxStackPurchaseGui() {
+        PurchaseGuiTemplate template = new PurchaseGuiTemplate();
+        template.title = "&eBeli &f{item} &7(Max Stak)";
+        addDefaultPurchaseSlot(template, 10, "lime_stained_glass_pane", "&a+5", List.of("&7Tambah 5 bundel"), "add-5");
+        addDefaultPurchaseSlot(template, 11, "lime_stained_glass_pane", "&a+3", List.of("&7Tambah 3 bundel"), "add-3");
+        addDefaultPurchaseSlot(template, 12, "lime_stained_glass_pane", "&a+1", List.of("&7Tambah 1 bundel"), "add-1");
+        addDefaultPurchaseSlot(template, 13, "chest", "&7Bundel", List.of(), "info");
+        addDefaultPurchaseSlot(template, 14, "red_stained_glass_pane", "&c-1", List.of("&7Kurang 1 bundel"), "remove-1");
+        addDefaultPurchaseSlot(template, 15, "red_stained_glass_pane", "&c-3", List.of("&7Kurang 3 bundel"), "remove-3");
+        addDefaultPurchaseSlot(template, 16, "red_stained_glass_pane", "&c-5", List.of("&7Kurang 5 bundel"), "remove-5");
+        addDefaultPurchaseSlot(template, 31, "compass", "&cBack", List.of("&7Kembali ke kategori"), "back");
+        addDefaultPurchaseSlot(template, 32, "bundle", "&bBundle", List.of("&7Kembali ke mode per-quantity"), "back-to-quantity");
         addDefaultPurchaseSlot(template, 33, "emerald", "&aBeli", List.of(), "confirm");
         return template;
     }
@@ -446,16 +479,22 @@ public class ShopManager {
             Inventory inv = session.gui;
             if (inv == null) return;
             inv.clear();
-            int max = maxPurchaseQuantity(session.item);
+            int max = maxPurchaseQuantity(session.item, session.mode);
             for (Map.Entry<Integer, PurchaseGuiSlot> entry : session.template.slots.entrySet()) {
                 int slot = entry.getKey();
                 PurchaseGuiSlot slotDef = entry.getValue();
                 if (slot < 0 || slot >= inv.getSize()) continue;
-                if (slotDef.item) {
+                if (slotDef.action.equals("info")) {
+                    placePurchaseInfo(inv, slot, slotDef, session);
+                } else if (slotDef.item) {
                     placePurchaseItem(inv, slot, session, max);
                 } else if (slotDef.material == Material.AIR) {
                     continue;
-                } else if (!isPurchaseButtonVisible(slotDef.action, max)) {
+                } else if (session.mode == PurchaseMode.PER_QUANTITY
+                        && session.item.material.getMaxStackSize() <= 1
+                        && "max-stak".equals(slotDef.action)) {
+                    continue;
+                } else if (!isPurchaseButtonVisible(slotDef.action, max, session.mode)) {
                     continue;
                 } else {
                     placePurchaseButton(inv, slot, slotDef, p, session);
@@ -490,6 +529,40 @@ public class ShopManager {
         inv.setItem(slot, it);
     }
 
+    private void placePurchaseInfo(Inventory inv, int slot, PurchaseGuiSlot slotDef, PurchaseSession session) {
+        ShopItem si = session.item;
+        int maxStack = si.material.getMaxStackSize();
+        int totalItems = session.quantity * maxStack;
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        String price = provider != null
+                ? provider.format(currencyId, si.buy * totalItems)
+                : String.valueOf(si.buy * totalItems);
+        ItemStack it = new ItemStack(slotDef.material);
+        ItemMeta meta = it.getItemMeta();
+        if (meta == null) return;
+        meta.displayName(c(slotDef.name));
+        List<Component> lore = new ArrayList<>();
+        for (String l : slotDef.lore) lore.add(c(l));
+        if (!lore.isEmpty()) lore.add(c(""));
+        lore.add(c("&7Max stack: &f" + maxStack));
+        lore.add(c("&7Bundles: &f" + session.quantity + "&8/&f64"));
+        lore.add(c("&7Items: &f" + totalItems));
+        lore.add(c("&7Total price: &f" + price));
+        meta.lore(lore);
+        it.setItemMeta(meta);
+        inv.setItem(slot, it);
+    }
+
+    private int purchaseItemCount(PurchaseSession session) {
+        int maxStack = session.item.material.getMaxStackSize();
+        return session.mode == PurchaseMode.MAX_STACK ? session.quantity * maxStack : session.quantity;
+    }
+
+    private double purchasePrice(PurchaseSession session) {
+        return session.item.buy * purchaseItemCount(session);
+    }
+
     private void placePurchaseButton(Inventory inv, int slot, PurchaseGuiSlot slotDef, Player p, PurchaseSession session) {
         ItemStack it = new ItemStack(slotDef.material);
         ItemMeta meta = it.getItemMeta();
@@ -500,7 +573,7 @@ public class ShopManager {
         if ("confirm".equals(slotDef.action)) {
             String currencyId = effectiveCurrency(session.item);
             CurrencyProvider provider = providerFor(session.item);
-            double total = session.item.buy * session.quantity;
+            double total = purchasePrice(session);
             String price = provider != null ? provider.format(currencyId, total) : String.valueOf(total);
             boolean affordable = provider != null && provider.hasBalance(p, currencyId, total);
             if (!lore.isEmpty()) lore.add(c(""));
@@ -513,6 +586,11 @@ public class ShopManager {
     }
 
     static boolean isPurchaseButtonVisible(String action, int max) {
+        return isPurchaseButtonVisible(action, max, PurchaseMode.PER_QUANTITY);
+    }
+
+    static boolean isPurchaseButtonVisible(String action, int max, PurchaseMode mode) {
+        if (mode == PurchaseMode.MAX_STACK) return true;
         if (action == null || "none".equals(action)) return true;
         return switch (action) {
             case "add-32", "remove-32" -> max >= 32;
@@ -523,11 +601,21 @@ public class ShopManager {
     }
 
     static int maxPurchaseQuantity(ShopItem si) {
-        return maxPurchaseQuantity(si.material.getMaxStackSize());
+        return maxPurchaseQuantity(si.material.getMaxStackSize(), PurchaseMode.PER_QUANTITY);
+    }
+
+    static int maxPurchaseQuantity(ShopItem si, PurchaseMode mode) {
+        return maxPurchaseQuantity(si.material.getMaxStackSize(), mode);
     }
 
     static int maxPurchaseQuantity(int stackSize) {
-        return Math.max(1, Math.min(64, stackSize));
+        return maxPurchaseQuantity(stackSize, PurchaseMode.PER_QUANTITY);
+    }
+
+    static int maxPurchaseQuantity(int stackSize, PurchaseMode mode) {
+        return mode == PurchaseMode.MAX_STACK
+                ? 64
+                : Math.max(1, Math.min(64, stackSize));
     }
 
     void handlePurchaseClick(Player p, PurchaseSession session, int slot) {
@@ -545,8 +633,10 @@ public class ShopManager {
             case "remove-1" -> changePurchaseQuantity(p, session, -1);
             case "back" -> closeAndReturnToCategory(p, session);
             case "confirm" -> purchaseItem(p, session);
-            case "chest" -> {
-                // Placeholder; fitur chest akan ditambahkan nanti.
+            case "max-stak" -> switchPurchaseMode(p, session, PurchaseMode.MAX_STACK);
+            case "back-to-quantity" -> switchPurchaseMode(p, session, PurchaseMode.PER_QUANTITY);
+            case "info", "chest" -> {
+                // Slot info/bundle atau placeholder; tanpa aksi.
             }
             default -> {
                 // Tombol dekoratif.
@@ -554,9 +644,18 @@ public class ShopManager {
         }
     }
 
+    private void switchPurchaseMode(Player p, PurchaseSession session, PurchaseMode mode) {
+        if (session.processing) return;
+        purchaseSessions.remove(p.getUniqueId());
+        p.closeInventory();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (p.isOnline()) openPurchaseGui(p, session.category, session.page, session.item, mode, 1);
+        });
+    }
+
     private void changePurchaseQuantity(Player p, PurchaseSession session, int delta) {
         if (session.processing) return;
-        int max = maxPurchaseQuantity(session.item);
+        int max = maxPurchaseQuantity(session.item, session.mode);
         if (delta > 0) session.quantity = Math.min(max, session.quantity + delta);
         else session.quantity = Math.max(1, session.quantity + delta);
         refreshPurchaseGui(p, session);
@@ -587,8 +686,8 @@ public class ShopManager {
                 refreshPurchaseGui(p, session);
                 return;
             }
-            int amount = Math.max(1, Math.min(maxPurchaseQuantity(si), session.quantity));
-            double total = si.buy * amount;
+            int amount = Math.max(1, purchaseItemCount(session));
+            double total = purchasePrice(session);
             if (!provider.hasBalance(p, currencyId, total)) {
                 p.sendMessage(c(msg("not-enough-money", "price", provider.format(currencyId, total))));
                 refreshPurchaseGui(p, session);
@@ -612,8 +711,7 @@ public class ShopManager {
                 left -= stack;
             }
             if (left > 0) {
-                Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), new ItemStack(si.material, left));
-                if (spawned == null) {
+                if (!dropItemChunks(p, si, left)) {
                     restoreInventory(p, snapshot);
                     if (!provider.deposit(p, currencyId, total)) {
                         plugin.getLogger().severe("Gagal refund " + total + " " + currencyId + " untuk " + p.getName());
@@ -773,6 +871,17 @@ public class ShopManager {
             if (s != null) total += s.getAmount();
         }
         return total;
+    }
+
+    private boolean dropItemChunks(Player p, ShopItem si, int amount) {
+        int remaining = amount;
+        while (remaining > 0) {
+            int stack = Math.min(remaining, si.material.getMaxStackSize());
+            Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), new ItemStack(si.material, stack));
+            if (spawned == null) return false;
+            remaining -= stack;
+        }
+        return true;
     }
 
     public void buy(Player p, ShopItem si, int amount) {
@@ -1297,20 +1406,32 @@ public class ShopManager {
         purchaseSessions.remove(p.getUniqueId());
     }
 
+    private static class GuiSet {
+        PurchaseGuiTemplate global;
+        final Map<String, PurchaseGuiTemplate> overrides = new LinkedHashMap<>();
+
+        PurchaseGuiTemplate forCategory(String categoryId) {
+            PurchaseGuiTemplate override = overrides.get(categoryId);
+            return override != null ? override : global;
+        }
+    }
+
     public static class PurchaseSession {
         public final Category category;
         public final int page;
         public final ShopItem item;
         public final PurchaseGuiTemplate template;
+        public final PurchaseMode mode;
         public int quantity;
         public Inventory gui;
         public boolean processing;
 
-        public PurchaseSession(Category category, int page, ShopItem item, PurchaseGuiTemplate template, int quantity) {
+        public PurchaseSession(Category category, int page, ShopItem item, PurchaseGuiTemplate template, PurchaseMode mode, int quantity) {
             this.category = category;
             this.page = page;
             this.item = item;
             this.template = template;
+            this.mode = mode;
             this.quantity = quantity;
         }
     }

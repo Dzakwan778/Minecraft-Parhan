@@ -1,0 +1,77 @@
+# Template GUI mode max-stak.
+# Quantity dihitung dalam bundel; maksimum 64 bundel untuk semua item
+# yang mendukung mode ini. Slot 13 adalah chest informasi, bukan item.
+#
+# Slot 10/11/12 = +5/+3/+1 bundel
+# Slot 14/15/16 = -1/-3/-5 bundel
+# Slot 13 = chest informasi (max stack, bundel, total item, total harga)
+# Slot 31 = back, slot 32 = BUNDLE kembali ke mode per-quantity, slot 33 = confirm.
+
+global:
+  title: "&eBeli &f{item} &7(Max Stak)"
+  slots:
+    "10":
+      action: add-5
+      material: lime_stained_glass_pane
+      name: "&a+5"
+      lore:
+        - "&7Tambah 5 bundel"
+    "11":
+      action: add-3
+      material: lime_stained_glass_pane
+      name: "&a+3"
+      lore:
+        - "&7Tambah 3 bundel"
+    "12":
+      action: add-1
+      material: lime_stained_glass_pane
+      name: "&a+1"
+      lore:
+        - "&7Tambah 1 bundel"
+    "13":
+      action: info
+      material: chest
+      name: "&7Bundel"
+      lore: []
+    "14":
+      action: remove-1
+      material: red_stained_glass_pane
+      name: "&c-1"
+      lore:
+        - "&7Kurang 1 bundel"
+    "15":
+      action: remove-3
+      material: red_stained_glass_pane
+      name: "&c-3"
+      lore:
+        - "&7Kurang 3 bundel"
+    "16":
+      action: remove-5
+      material: red_stained_glass_pane
+      name: "&c-5"
+      lore:
+        - "&7Kurang 5 bundel"
+    "31":
+      action: back
+      material: compass
+      name: "&cBack"
+      lore:
+        - "&7Kembali ke kategori"
+    "32":
+      action: back-to-quantity
+      material: bundle
+      name: "&bBundle"
+      lore:
+        - "&7Kembali ke mode per-quantity"
+    "33":
+      action: confirm
+      material: emerald
+      name: "&aBeli"
+
+categories:
+  # Contoh override per kategori untuk mode max-stak.
+  # food:
+  #   title: "&eBeli &fSteak &7(Max Stak)"
+  #   slots:
+  #     "10":
+  #       name: "&a+5 bundel"

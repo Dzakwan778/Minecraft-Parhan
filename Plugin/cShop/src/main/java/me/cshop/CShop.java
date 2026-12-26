@@ -24,6 +24,7 @@ public class CShop extends JavaPlugin {
         saveDefaultConfig();
         saveIfMissing("Shops/config.yml");
         saveIfMissing("Shops/gui.yml");
+        saveIfMissing("Shops/gui-max-stak.yml");
         saveIfMissing("Shops/category/Example_block.yml");
         saveIfMissing("Shops/category/food.yml");
 

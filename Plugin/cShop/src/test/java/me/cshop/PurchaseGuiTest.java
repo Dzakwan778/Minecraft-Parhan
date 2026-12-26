@@ -17,6 +17,24 @@ class PurchaseGuiTest {
     }
 
     @Test
+    void maxStackModeUsesSixtyFourBundlesForEveryItem() {
+        assertEquals(64, ShopManager.maxPurchaseQuantity(1, PurchaseMode.MAX_STACK));
+        assertEquals(64, ShopManager.maxPurchaseQuantity(16, PurchaseMode.MAX_STACK));
+        assertEquals(64, ShopManager.maxPurchaseQuantity(64, PurchaseMode.MAX_STACK));
+        assertEquals(16, ShopManager.maxPurchaseQuantity(16, PurchaseMode.PER_QUANTITY));
+        assertEquals(1, ShopManager.maxPurchaseQuantity(1, PurchaseMode.PER_QUANTITY));
+    }
+
+    @Test
+    void maxStackModeShowsEveryButton() {
+        assertTrue(ShopManager.isPurchaseButtonVisible("add-32", 1, PurchaseMode.MAX_STACK));
+        assertTrue(ShopManager.isPurchaseButtonVisible("remove-32", 1, PurchaseMode.MAX_STACK));
+        assertTrue(ShopManager.isPurchaseButtonVisible("add-5", 1, PurchaseMode.MAX_STACK));
+        assertTrue(ShopManager.isPurchaseButtonVisible("remove-5", 1, PurchaseMode.MAX_STACK));
+        assertFalse(ShopManager.isPurchaseButtonVisible("add-32", 16, PurchaseMode.PER_QUANTITY));
+    }
+
+    @Test
     void largeButtonsOnlyAppearForLargeStacks() {
         assertTrue(ShopManager.isPurchaseButtonVisible("add-32", 64));
         assertTrue(ShopManager.isPurchaseButtonVisible("remove-32", 64));

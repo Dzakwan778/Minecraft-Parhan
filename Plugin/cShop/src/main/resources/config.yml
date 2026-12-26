@@ -37,6 +37,7 @@ messages:
   bought: '&aBerhasil membeli &f{amount}x {item} &asenilai &f{price}&a.'
   bought-dropped: '&aBeli &f{amount}x {item} &asenilai &f{price}&a; &e{dropped}x {item} &cdrop karena inventory penuh.'
   purchase-gui-open: '&cGUI pembelian masih terbuka.'
+  max-stack-unavailable: '&cItem ini tidak mendukung mode max stak.'
   not-enough-money: '&cUang kamu kurang. Butuh &f{price}&c.'
   inventory-full: '&cInventory kamu penuh.'
   not-enough-items: '&cKamu tidak punya &f{item}&c.'
