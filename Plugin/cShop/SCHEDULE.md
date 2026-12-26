@@ -331,8 +331,8 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 **Tujuan:** mengubah transaksi dari hanya 1/64 menjadi jumlah sesuai keinginan, tanpa menghilangkan kecepatan quick action.
 
 **Yang dikembangkan:**
-- GUI jumlah saat item diklik untuk beli dan jual: tampilkan jumlah, harga total, dan kuota maksimum.
-- Untuk jual: kuota maksimum berdasarkan item yang dimiliki, harga sell, dan currency yang sama. Sediakan aksi sell all dan tombol konfirmasi/batal.
+- GUI jumlah saat item diklik untuk beli: tampilkan jumlah, harga total, dan kuota maksimum. Untuk jual, tidak dipakai GUI berjumlah; `/sell [item] [jumlah]` dan `/sell all` sudah menutup kebutuhan jumlah besar, sedangkan chest `/sell` tetap untuk manual.
+- Jual tetap lewat `/sellhand`, `/sell hand`, `/sell handall`, `/sell all`, `/sell [item] [jumlah]`, dan chest `/sell`. Tidak ada GUI jual berjumlah/preview; `/sell all` luas dan tanpa konfirmasi, jadi perlu hati-hati.
 - Batasi oleh balance, free space, ukuran stack maksimum, dan nanti `maxStackSize` per item. Tampilkan alasan gagal, bukan pesan generik.
 - Pertahankan quick action: kiri 1, shift-kiri 64, kanan jual 1, shift-kanan 64.
 - Opsi menutup GUI setelah konfirmasi; opsi `quickBuySell` untuk tetap di GUI.

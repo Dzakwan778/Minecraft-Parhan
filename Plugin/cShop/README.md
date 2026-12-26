@@ -384,7 +384,7 @@ Struktur utama:
 
 ## Limitations dan roadmap
 
-- GUI pembelian kategori sudah punya panel jumlah dan mode max-stak, tetapi sell all lewat GUI kategori belum ada dan fitur chest penjualan belum ada. Perintah sell dan chest jual normal sudah ada.
+- GUI pembelian kategori sudah punya panel jumlah dan mode max-stak, tetapi sell all lewat GUI kategori belum ada dan fitur chest penjualan belum ada. Perintah sell dan chest jual normal sudah ada. GUI jual berjumlah/preview tidak dibuat: jumlah besar lewat `/sell [item] [jumlah]` atau `/sell all`, sedangkan chest `/sell` tetap untuk manual.
 - Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
 - `/sell all` luas dan tanpa konfirmasi, tetapi tidak armor; hati-hati saat memakainya.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
