@@ -13,3 +13,6 @@ categories:
   food:
     gui-slot: 28
     file: 'category/food.yml'
+  meta_test:
+    gui-slot: 26
+    file: 'category/meta_test.yml'

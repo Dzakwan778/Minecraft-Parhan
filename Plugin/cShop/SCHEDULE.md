@@ -2,7 +2,7 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan. Fase 1.5 — first-run `food.yml` dan ordering suggestion `/sell` — sudah diimplementasikan. Fase 1.6 — menghapus item dari suggestion `/sell` — sudah diimplementasikan. Fase 1.7 — GUI pembelian berjumlah, tombol tambah/kurang, confirm, dan `Shops/gui.yml` global + override per kategori — sudah diimplementasikan. Fase 1.8 — mode max-stak dengan slot 32 chest, slot 13 chest informasi, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali, dan `Shops/gui-max-stak.yml` terpisah — sudah diimplementasikan. Perbaikan 1.2.46 mendaftarkan tombol 5/3; 1.2.47 membuat slot 13 max-stak berisi chest dengan `amount = jumlah bundel`. Verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan. Fase 1.5 — first-run `food.yml` dan ordering suggestion `/sell` — sudah diimplementasikan. Fase 1.6 — menghapus item dari suggestion `/sell` — sudah diimplementasikan. Fase 1.7 — GUI pembelian berjumlah, tombol tambah/kurang, confirm, dan `Shops/gui.yml` global + override per kategori — sudah diimplementasikan. Fase 1.8 — mode max-stak dengan slot 32 chest, slot 13 chest informasi, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali, dan `Shops/gui-max-stak.yml` terpisah — sudah diimplementasikan. Perbaikan 1.2.46 mendaftarkan tombol 5/3; 1.2.47 membuat slot 13 max-stak berisi chest dengan `amount = jumlah bundel`. Fase 2a meta dasar sudah diimplementasikan di 1.2.48; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
@@ -29,7 +29,7 @@ cShop tidak perlu meniru 100% fitur ShopGUI+ di tahap awal. Prioritas adalah fit
 - Server Tuan: Paper 26.3, Java 25, ExcellentEconomy 2.8.0. cShop sekarang telah dipindah ke target Paper 26.3/Java 25 dan `api-version` 26.3; build bersih berhasil dengan JDK 25.
 - Catatan kompatibilitas penting: dokumentasi ExcellentEconomy 2.8.0 menyebut support Paper 1.21.8 sampai 26.1.2, sehingga Paper 26.3 di luar rentang resmi tersebut. Kalau EE 2.8.0 benar-benar berjalan di 26.3, catat sebagai skenario yang perlu dipastikan; kalau tidak, cari versi EE yang mendukung 26.3 atau tunda integrasi EE. Jangan mengasumsikan support otomatis.
 - Maven Wrapper (`./mvnw`) 3.9.16 dan JDK 25 dipakai untuk build. `./mvnw clean package` berhasil dengan 7 unit test; build tidak lagi mengandalkan `target/` yang lama.
-- Fitur yang sudah ada: `/shop`, `/shop reload`, menu utama, kategori, item berbasis material/slot/buy/sell/nama, ekonomi Vault, klik kiri 1, shift-kiri 64, klik kanan jual 1, shift-kanan jual 64, `/sellhand`, `/sell [item] [jumlah]`, dan GUI jual drag/auto-sell-on-close.
+- Fitur yang sudah ada: `/shop`, `/shop reload`, menu utama, kategori, item berbasis material/slot/buy/sell/nama/meta dasar, ekonomi Vault, klik kiri 1, shift-kiri 64, klik kanan jual 1, shift-kanan 64, `/sellhand`, `/sell [item] [jumlah]`, dan GUI jual drag/auto-sell-on-close.
 - Fitur yang belum ada: sell all lewat GUI kategori, halaman, banyak shop, price modifier, jenis item (permission/enchantment/command/dummy/shop_link), per-item permission, API/event, dan setelan lanjutan ShopGUI+.
 - Temuan teknis yang perlu diperbaiki sejak awal:
   - Return value `withdrawPlayer` dan `depositPlayer` belum dicek. Ini berisiko memberi item tanpa uang atau menghilangkan uang tanpa item bila gagal. (Sudah ditangani di Fase 0 ini dengan memeriksa `transactionSuccess()` dan rollback/restoration.)
@@ -344,6 +344,30 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 **Kriteria selesai:** menguji beli/jual 1/10/64/maksimum, uang kurang, inventory penuh, tepat kuota, batal, shift-click, penutupan GUI, tidak ada dupe/kehilangan, jual tanpa item, penolakan meta berbeda, rollback deposit gagal, sell all, dan kombinasi currency `money` plus `coins`.
 
 **Ukuran:** M/L.
+
+---
+
+### Fase 2a — Meta item dasar (diimplementasikan)
+
+**Tujuan:** membuat item toko berupa template meta dasar, bukan hanya material. Nama/lore/enchantment/custom model data ikut dipakai saat beli, ditampilkan di kategori/GUI, dan menjadi dasar pencocokan jual.
+
+**Isi:**
+- `ShopItem` menyimpan template `ItemStack` dengan nama, lore, enchantment, dan custom model data.
+- Config item mendukung `enchants` (map `sharpness: 5` atau list `- sharpness:5`), `custom-model-data`, `compare-meta`, dan `strip-item-meta`.
+- Default `compare-meta` true bila ada enchant/CMD, false bila hanya nama/lore; `strip-item-meta` default false. Keduanya false berarti perilaku lama cocok berdasarkan material.
+- Beli memakai template lengkap, jadi meta ikut masuk inventory; kategori dan GUI beli juga menampilkan template.
+- Jual memakai `ShopItem.matches`: exact template bila compare; strip nama/lore/enchant/CMD/item model bila strip; material saja bila keduanya false.
+- `unifyPrices` memakai kunci identitas meta, bukan hanya material; identitas berbeda tidak dipaksa harga sama. `/sell <material>` memakai entri pertama dan log memperingatinya bila ada beberapa identitas.
+- Ditambah `Shops/category/meta_test.yml`: `Legit Sword` (Diamond Sword, Sharpness V, CMD 1, strict) dan `Stripped Iron Sword` (Iron Sword, Sharpness I, strip meta). Kategori terdaftar di `Shops/config.yml` dan disalin saat first run.
+- Build 1.2.48.
+
+**Batasan:**
+- Meta dasar saja: nama/lore/enchantment/custom model data/item model. Potion, firework, spawn egg, mob spawner, dan item custom Oraxen/Nexo/ItemsAdder belum masuk.
+- `strip-item-meta` hanya membuang meta dasar, bukan semua komponen item.
+- Belum ada `maxStackSize` per item, `unstack`/`stacked`, dan penanganan item bertumpuk > satu stack untuk Fase 2a.
+- Belum ada uji runtime Paper 26.3/EE 2.8.0.
+
+**Kriteria selesai Fase 2a:** build/test hijau; `meta_test.yml` ikut jar; beli memberi template meta; jual exact/strip sesuai konfigurasi; harga tidak dipaksa sama antar identitas; config lama tetap terbaca. Runtime perlu diuji. Build/test saat ini hijau, verifikasi runtime pending.
 
 ---
 

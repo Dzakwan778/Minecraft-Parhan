@@ -2,7 +2,7 @@
 
 Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kategori, beli/jual lewat klik, dan currency fleksibel lewat Vault serta ExcellentEconomy. Plugin ini dikembangkan bertahap agar makin mirip ShopGUI+, dengan prioritas pada transaksi yang aman.
 
-> Status: 2026-12-27 — v1.2.47. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; tombol `+5`/`+3`/`-5`/`-3` max-stak sudah terdaftar, dan slot 13 max-stak menampilkan jumlah chest sesuai bundel. Uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
+> Status: 2026-12-27 — v1.2.48. Build `./mvnw clean package` hijau dengan 7 unit test. Fase 2a meta dasar sudah ada: nama/lore/enchantment/custom model data, kebijakan `compare-meta`/`strip-item-meta`, template saat beli, dan pemisahan harga berdasarkan identitas. `Shops/category/meta_test.yml` ditambahkan sebagai contoh. Uji server Paper 26.3/EE 2.8.0 masih perlu.
 
 > Catatan ExcellentEconomy: ExcellentEconomy 2.8.0 secara resmi mendukung Paper 1.21.8 sampai 26.1.2, bukan 26.3. Kalau Anda memakai Paper 26.3, verifikasi EE 2.8.0 berjalan di console dan uji transaksi `coins`. Kalau EE bermasalah, pilih salah satu: pakai EE versi yang mendukung 26.3, turunkan Paper ke 26.1.2, atau pakai Vault-only satu currency. cShop tetap bisa diload tanpa EE (`softdepend`), tetapi Vault wajib.
 
@@ -194,6 +194,36 @@ File terpisah untuk mode max-stak, juga memakai `global` dan `categories.<id>` a
 
 Catatan: ini mengasumsikan material slot 13 punya max stack 64. `CHEST` standar di Paper umumnya max stack 1; kalau chest Anda belum dikonfigurasi sebagai item stackable 64, tampilan jumlah >1 tidak akan benar.
 
+### Meta item dasar (Fase 2a)
+
+Fase 2a membuat item toko punya template meta dasar, bukan hanya material. Di item kategori bisa menambahkan:
+
+```yaml
+  legit_sword:
+    material: DIAMOND_SWORD
+    name: "&aLegit Sword"
+    lore:
+      - "&7Sharpness V"
+    enchants:
+      sharpness: 5
+    custom-model-data: 1
+    compare-meta: true
+    buy: 100
+    sell: 50
+    slot: 10
+```
+
+- `enchants` bisa map (`sharpness: 5`) atau list (`- sharpness:5`). Nama enchantment bisa `sharpness` atau `minecraft:sharpness`.
+- `custom-model-data` angka positif. Ini hanya data; tampilan visual butuh resource pack/custom model kalau ingin berubah.
+- `compare-meta: true` membuat jual harus cocok dengan template: nama, lore, enchantment, dan custom model data. Defaultnya `true` bila ada `enchants` atau `custom-model-data`; kalau hanya nama/lore, default `false` agar lama tetap jalan.
+- `strip-item-meta: true` membuat jual membandingkan bahan setelah nama/lore/enchantment/custom model data diabaikan. Berguna untuk menjual item polos, tapi jangan dipakai kalau meta adalah identitas penting.
+- Kalau `compare-meta: false` dan `strip-item-meta: false`, kembali ke perilaku lama: cocok berdasarkan material saja.
+- Saat beli, item yang diberikan memakai template lengkap (nama/lore/enchantment/CMD), jadi meta ikut masuk inventory. Kategori dan GUI beli juga menampilkan template.
+- Harga dipisah berdasarkan identitas meta, bukan hanya material. Kalau satu bahan punya beberapa varian meta dengan harga berbeda, cShop tidak lagi memaksa harganya sama; `/sell <material>` memakai entri pertama dan ada warning di log.
+- `Shops/category/meta_test.yml` sudah ditambahkan sebagai contoh: `Legit Sword` (Diamond Sword, Sharpness V, CMD 1, compare strict) dan `Stripped Iron Sword` (Iron Sword, Sharpness I, strip meta).
+
+Batasan 2a: meta dasar saja. Potion, firework, spawn egg, mob spawner, dan item custom dari Oraxen/Nexo/ItemsAdder belum masuk; itu Fase 2b/6. `strip-item-meta` hanya membuang nama/lore/enchantment/CMD/item model, bukan semua komponen item. Belum ada `maxStackSize` per item. Verifikasi runtime Paper 26.3 masih perlu.
+
 ### File kategori
 
 Contoh `Shops/category/Example_block.yml`:
@@ -341,7 +371,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.45-des261207.jar` (Desember 26, 12:07). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.48-des270612.jar` (Desember 27, 06:12). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -385,9 +415,10 @@ Struktur utama:
 ## Limitations dan roadmap
 
 - GUI pembelian kategori sudah punya panel jumlah dan mode max-stak, tetapi sell all lewat GUI kategori belum ada dan fitur chest penjualan belum ada. Perintah sell dan chest jual normal sudah ada. GUI jual berjumlah/preview tidak dibuat: jumlah besar lewat `/sell [item] [jumlah]` atau `/sell all`, sedangkan chest `/sell` tetap untuk manual.
+- Fase 2a sudah mendukung meta dasar (nama/lore/enchantment/custom model data) dengan `compare-meta`/`strip-item-meta`, tetapi potion/firework/spawn egg/mob spawner/item custom dan `maxStackSize` per item belum ada. `meta_test.yml` adalah contoh, bukan katalog resmi.
 - Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
 - `/sell all` luas dan tanpa konfirmasi, tetapi tidak armor; hati-hati saat memakainya.
-- Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
+- Harga identitas sama disamakan saat load ke entri pertama; identitas meta berbeda tidak dipaksa sama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
 - Validasi identitas item (nama/lore/enchantment) sebelum jual — agar item meta sama tidak ikut terjual.
 - Per-item permission, halaman, price modifier, jenis item, API/event, dan versi config/migrasi — tahap berikutnya.
 - Pemisahan currency beli/jual per item, bila dibutuhkan.
@@ -415,3 +446,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.45 | Mode max-stak: slot 32 chest membuka GUI bundle, slot 13 chest informasi max stack/bundel/64/total item/total harga, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali ke per-quantity. Ditambah `Shops/gui-max-stak.yml` terpisah; max stack 1 tanpa mode max-stak; pindah mode reset quantity. |
 | 2026-12-27 | 1.2.46 | Perbaikan mode max-stak: tombol `+5`/`+3` dan `-5`/`-3` kini memproses perubahan bundel. Ditambah `max-stack-unavailable` dan penanganan drop per chunk. |
 | 2026-12-27 | 1.2.47 | Slot 13 max-stak kini diisi chest dengan `amount = jumlah bundel` (1–64), bukan chest 1; lore tetap max stack/bundel/total item/total harga. |
+| 2026-12-27 | 1.2.48 | Fase 2a meta dasar: `enchants`, `custom-model-data`, `compare-meta`, dan `strip-item-meta`; template meta ikut dipakai saat beli/ditampilkan; harga dipisah per identitas meta; `meta_test.yml` contoh. |

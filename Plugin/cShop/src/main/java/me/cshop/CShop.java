@@ -27,6 +27,7 @@ public class CShop extends JavaPlugin {
         saveIfMissing("Shops/gui-max-stak.yml");
         saveIfMissing("Shops/category/Example_block.yml");
         saveIfMissing("Shops/category/food.yml");
+        saveIfMissing("Shops/category/meta_test.yml");
 
         if (!setupEconomy()) {
             getLogger().severe("Vault / plugin economy tidak ditemukan! cShop dimatikan.");

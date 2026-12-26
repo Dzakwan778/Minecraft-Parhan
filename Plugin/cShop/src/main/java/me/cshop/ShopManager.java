@@ -5,8 +5,10 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -170,8 +172,62 @@ public class ShopManager {
             if (itemCurrency == null || itemCurrency.isBlank()) {
                 itemCurrency = categoryCurrency;
             }
-            page.items.put(slot, new ShopItem(mat, is.getString("name"), buy, sell, itemCurrency, parseLore(is)));
+            Map<Enchantment, Integer> enchants = parseEnchants(is, file, key);
+            Integer customModelData = is.isInt("custom-model-data") && is.getInt("custom-model-data") > 0
+                    ? is.getInt("custom-model-data") : null;
+            boolean defaultCompare = !enchants.isEmpty() || customModelData != null;
+            boolean compareMeta = is.getBoolean("compare-meta", defaultCompare);
+            boolean stripItemMeta = is.getBoolean("strip-item-meta", false);
+            page.items.put(slot, new ShopItem(mat, is.getString("name"), buy, sell, itemCurrency,
+                    parseLore(is), enchants, customModelData, compareMeta, stripItemMeta));
         }
+    }
+
+    private Map<Enchantment, Integer> parseEnchants(ConfigurationSection section, String file, String key) {
+        Map<Enchantment, Integer> result = new LinkedHashMap<>();
+        if (section.isList("enchants")) {
+            for (String raw : section.getStringList("enchants")) {
+                String[] parts = raw.split(":");
+                if (parts.length < 2) {
+                    plugin.getLogger().warning("Enchant tidak valid di " + file + " > " + key + ": " + raw);
+                    continue;
+                }
+                Enchantment enchantment = findEnchantment(parts[0]);
+                int level;
+                try {
+                    level = Integer.parseInt(parts[1].trim());
+                } catch (NumberFormatException e) {
+                    plugin.getLogger().warning("Level enchant tidak valid di " + file + " > " + key + ": " + raw);
+                    continue;
+                }
+                if (enchantment == null || level <= 0) {
+                    plugin.getLogger().warning("Enchant tidak valid di " + file + " > " + key + ": " + raw);
+                    continue;
+                }
+                result.put(enchantment, level);
+            }
+        } else {
+            ConfigurationSection enchantSection = section.getConfigurationSection("enchants");
+            if (enchantSection != null) {
+                for (String name : enchantSection.getKeys(false)) {
+                    Enchantment enchantment = findEnchantment(name);
+                    int level = enchantSection.getInt(name, 1);
+                    if (enchantment == null || level <= 0) {
+                        plugin.getLogger().warning("Enchant tidak valid di " + file + " > " + key + ": " + name + " " + level);
+                        continue;
+                    }
+                    result.put(enchantment, level);
+                }
+            }
+        }
+        return result;
+    }
+
+    private Enchantment findEnchantment(String raw) {
+        String name = raw.trim().toLowerCase(Locale.ROOT);
+        if (name.contains(":")) name = name.substring(name.indexOf(':') + 1);
+        Enchantment enchantment = Enchantment.getByKey(new NamespacedKey("minecraft", name));
+        return enchantment != null ? enchantment : Enchantment.getByName(name);
     }
 
     private List<String> parseLore(ConfigurationSection sec) {
@@ -198,25 +254,33 @@ public class ShopManager {
     }
 
     private void unifyPrices() {
-        Map<Material, Double> buyPrices = new HashMap<>();
-        Map<Material, Double> sellPrices = new HashMap<>();
+        Map<String, Double> buyPrices = new HashMap<>();
+        Map<String, Double> sellPrices = new HashMap<>();
+        Map<Material, Set<String>> identities = new HashMap<>();
         for (Category cat : categories.values()) {
             forEachShopItem(cat, si -> {
+                String key = si.priceKey();
+                identities.computeIfAbsent(si.material, ignored -> new LinkedHashSet<>()).add(key);
                 if (si.buy >= 0) {
-                    Double old = buyPrices.putIfAbsent(si.material, si.buy);
+                    Double old = buyPrices.putIfAbsent(key, si.buy);
                     if (old != null && old != si.buy) {
-                        plugin.getLogger().warning("Harga beli " + si.material + " disamakan ke " + old + " (kategori pertama).");
+                        plugin.getLogger().warning("Harga beli " + si.material + " (" + key + ") disamakan ke " + old + " (entri pertama).");
                         si.buy = old;
                     }
                 }
                 if (si.sell >= 0) {
-                    Double old = sellPrices.putIfAbsent(si.material, si.sell);
+                    Double old = sellPrices.putIfAbsent(key, si.sell);
                     if (old != null && old != si.sell) {
-                        plugin.getLogger().warning("Harga jual " + si.material + " disamakan ke " + old + " (kategori pertama).");
+                        plugin.getLogger().warning("Harga jual " + si.material + " (" + key + ") disamakan ke " + old + " (entri pertama).");
                         si.sell = old;
                     }
                 }
             });
+        }
+        for (Map.Entry<Material, Set<String>> entry : identities.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                plugin.getLogger().warning("Material " + entry.getKey() + " punya beberapa identitas meta; /sell material memakai entri pertama.");
+            }
         }
     }
 
@@ -271,7 +335,7 @@ public class ShopManager {
 
         for (Map.Entry<Integer, ShopItem> e : pg.items.entrySet()) {
             ShopItem si = e.getValue();
-            ItemStack it = new ItemStack(si.material);
+            ItemStack it = si.template.clone();
             ItemMeta meta = it.getItemMeta();
             meta.displayName(c(si.name != null ? si.name : "&f" + pretty(si.material)));
             List<Component> lore = new ArrayList<>();
@@ -508,7 +572,7 @@ public class ShopManager {
     private void placePurchaseItem(Inventory inv, int slot, PurchaseSession session, int max) {
         ShopItem si = session.item;
         int amount = Math.max(1, Math.min(max, session.quantity));
-        ItemStack it = new ItemStack(si.material, amount);
+        ItemStack it = si.createStack(amount);
         ItemMeta meta = it.getItemMeta();
         if (meta == null) return;
         meta.displayName(c(si.name != null && !si.name.isBlank() ? si.name : pretty(si.material)));
@@ -701,8 +765,8 @@ public class ShopManager {
             ItemStack[] snapshot = snapshotInventory(p);
             int left = amount;
             while (left > 0) {
-                int stack = Math.min(left, si.material.getMaxStackSize());
-                Map<Integer, ItemStack> leftover = p.getInventory().addItem(new ItemStack(si.material, stack));
+                int stack = Math.min(left, si.template.getMaxStackSize());
+                Map<Integer, ItemStack> leftover = p.getInventory().addItem(si.createStack(stack));
                 int leftoverAmount = leftoverAmount(leftover);
                 if (leftoverAmount > 0) {
                     left = leftoverAmount;
@@ -795,12 +859,13 @@ public class ShopManager {
 
     /* ---------------- transaksi ---------------- */
 
-    private int freeSpace(Player p, Material m) {
+    private int freeSpace(Player p, ShopItem si) {
+        int max = si.template.getMaxStackSize();
         int free = 0;
         ItemStack[] contents = p.getInventory().getStorageContents();
         for (ItemStack s : contents) {
-            if (s == null || s.getType() == Material.AIR) free += m.getMaxStackSize();
-            else if (s.getType() == m && s.isSimilar(new ItemStack(m))) free += Math.max(0, s.getMaxStackSize() - s.getAmount());
+            if (s == null || s.getType() == Material.AIR) free += max;
+            else if (si.matches(s)) free += Math.max(0, max - s.getAmount());
         }
         return free;
     }
@@ -819,12 +884,10 @@ public class ShopManager {
         return provider.format(effectiveCurrency(si), amount);
     }
 
-    private int countItems(Player p, Material material) {
+    private int countItems(Player p, ShopItem si) {
         int total = 0;
         for (ItemStack s : p.getInventory().getStorageContents()) {
-            if (s != null && s.getType() == material && s.isSimilar(new ItemStack(material))) {
-                total += s.getAmount();
-            }
+            if (s != null && si.matches(s)) total += s.getAmount();
         }
         return total;
     }
@@ -846,13 +909,13 @@ public class ShopManager {
         p.getInventory().setStorageContents(copy);
     }
 
-    private void removeItems(Player p, Material material, int amount) {
+    private void removeItems(Player p, ShopItem si, int amount) {
         if (amount <= 0) return;
         ItemStack[] contents = p.getInventory().getStorageContents();
         int left = amount;
         for (int i = 0; i < contents.length && left > 0; i++) {
             ItemStack s = contents[i];
-            if (s == null || s.getType() != material || !s.isSimilar(new ItemStack(material))) continue;
+            if (s == null || !si.matches(s)) continue;
             int take = Math.min(left, s.getAmount());
             if (s.getAmount() == take) {
                 contents[i] = null;
@@ -876,8 +939,8 @@ public class ShopManager {
     private boolean dropItemChunks(Player p, ShopItem si, int amount) {
         int remaining = amount;
         while (remaining > 0) {
-            int stack = Math.min(remaining, si.material.getMaxStackSize());
-            Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), new ItemStack(si.material, stack));
+            int stack = Math.min(remaining, si.template.getMaxStackSize());
+            Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), si.createStack(stack));
             if (spawned == null) return false;
             remaining -= stack;
         }
@@ -901,7 +964,7 @@ public class ShopManager {
             p.sendMessage(c(msg("not-enough-money", "price", provider.format(currencyId, total))));
             return;
         }
-        if (freeSpace(p, si.material) < amount) {
+        if (freeSpace(p, si) < amount) {
             p.sendMessage(c(msg("inventory-full")));
             return;
         }
@@ -913,8 +976,8 @@ public class ShopManager {
         int left = amount;
         boolean success = true;
         while (left > 0) {
-            int stack = Math.min(left, si.material.getMaxStackSize());
-            Map<Integer, ItemStack> leftover = p.getInventory().addItem(new ItemStack(si.material, stack));
+            int stack = Math.min(left, si.template.getMaxStackSize());
+            Map<Integer, ItemStack> leftover = p.getInventory().addItem(si.createStack(stack));
             if (leftoverAmount(leftover) > 0) {
                 success = false;
                 break;
@@ -945,14 +1008,14 @@ public class ShopManager {
             p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
             return;
         }
-        int have = countItems(p, si.material);
+        int have = countItems(p, si);
         if (have < amount) {
             p.sendMessage(c(msg("not-enough-items", "item", pretty(si.material))));
             return;
         }
         double total = si.sell * amount;
         ItemStack[] snapshot = snapshotInventory(p);
-        removeItems(p, si.material, amount);
+        removeItems(p, si, amount);
         if (!provider.deposit(p, currencyId, total)) {
             restoreInventory(p, snapshot);
             p.sendMessage(c(msg("transaction-failed")));
@@ -965,11 +1028,10 @@ public class ShopManager {
 
     public ShopItem findSellableItem(ItemStack stack) {
         if (stack == null || stack.getType() == Material.AIR) return null;
-        if (!stack.isSimilar(new ItemStack(stack.getType()))) return null;
         for (Category cat : categories.values()) {
             for (Category.Page page : cat.pages) {
                 for (ShopItem si : page.items.values()) {
-                    if (si.canSell() && si.material == stack.getType()) return si;
+                    if (si.canSell() && si.matches(stack)) return si;
                 }
             }
         }
@@ -977,9 +1039,7 @@ public class ShopManager {
     }
 
     private boolean matchesSellable(ItemStack stack, ShopItem si) {
-        if (stack == null || stack.getType() == Material.AIR) return false;
-        if (stack.getType() != si.material) return false;
-        return stack.isSimilar(new ItemStack(si.material));
+        return si != null && si.matches(stack);
     }
 
     public ShopItem findSellByName(String input) {

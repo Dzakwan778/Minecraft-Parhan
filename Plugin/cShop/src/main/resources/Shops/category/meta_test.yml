@@ -1,0 +1,42 @@
+# Kategori uji Fase 2a: identitas meta dasar.
+# Legit Sword: sharpenss V + custom model data, compare-meta aktif.
+# Plain Diamond Sword seharusnya tidak cocok untuk entri ini.
+#
+# Strip Iron Sword: enchantment ada, tetapi strip-item-meta aktif,
+# jadi iron sword polos tetap dapat dijual.
+
+name: "&aMeta Test"
+icon: DIAMOND_SWORD
+lore:
+  - "&7Uji identitas meta dasar"
+  - "&8Klik untuk membuka"
+
+title: "&8Shop &7» &aMeta Test"
+rows: 3
+
+items:
+  legit_sword:
+    material: DIAMOND_SWORD
+    name: "&aLegit Sword"
+    lore:
+      - "&7Sharpness V"
+      - "&8Template meta"
+    enchants:
+      sharpness: 5
+    custom-model-data: 1
+    compare-meta: true
+    buy: 100
+    sell: 50
+    slot: 10
+  strip_iron_sword:
+    material: IRON_SWORD
+    name: "&bStripped Iron Sword"
+    lore:
+      - "&7Sharpness I"
+      - "&8Strip meta aktif"
+    enchants:
+      sharpness: 1
+    strip-item-meta: true
+    buy: 20
+    sell: 10
+    slot: 11
