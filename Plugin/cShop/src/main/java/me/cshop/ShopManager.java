@@ -538,7 +538,7 @@ public class ShopManager {
         String price = provider != null
                 ? provider.format(currencyId, si.buy * totalItems)
                 : String.valueOf(si.buy * totalItems);
-        ItemStack it = new ItemStack(slotDef.material);
+        ItemStack it = new ItemStack(slotDef.material, Math.max(1, session.quantity));
         ItemMeta meta = it.getItemMeta();
         if (meta == null) return;
         meta.displayName(c(slotDef.name));

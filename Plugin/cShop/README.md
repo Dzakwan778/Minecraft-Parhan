@@ -2,7 +2,7 @@
 
 Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kategori, beli/jual lewat klik, dan currency fleksibel lewat Vault serta ExcellentEconomy. Plugin ini dikembangkan bertahap agar makin mirip ShopGUI+, dengan prioritas pada transaksi yang aman.
 
-> Status: 2026-12-27 — v1.2.46. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; tombol `+5`/`+3`/`-5`/`-3` max-stak sudah terdaftar. Uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
+> Status: 2026-12-27 — v1.2.47. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; tombol `+5`/`+3`/`-5`/`-3` max-stak sudah terdaftar, dan slot 13 max-stak menampilkan jumlah chest sesuai bundel. Uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
 
 > Catatan ExcellentEconomy: ExcellentEconomy 2.8.0 secara resmi mendukung Paper 1.21.8 sampai 26.1.2, bukan 26.3. Kalau Anda memakai Paper 26.3, verifikasi EE 2.8.0 berjalan di console dan uji transaksi `coins`. Kalau EE bermasalah, pilih salah satu: pakai EE versi yang mendukung 26.3, turunkan Paper ke 26.1.2, atau pakai Vault-only satu currency. cShop tetap bisa diload tanpa EE (`softdepend`), tetapi Vault wajib.
 
@@ -190,7 +190,9 @@ Aturan quantity: awal 1, maksimum `min(64, max stack item)` untuk mode per-quant
 
 ### `Shops/gui-max-stak.yml`
 
-File terpisah untuk mode max-stak, juga memakai `global` dan `categories.<id>` agar override per kategori tersendiri. Bedanya: quantity dihitung bundel, maksimum 64 bundel untuk semua item yang mendukung (max stack > 1), slot 13 adalah chest informasi, dan slot 32 memakai material `BUNDLE` untuk kembali ke mode per-quantity. Tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`; slot 13 chest menampilkan max stack item, `bundel/64`, total item (`bundel × max stack`), dan total harga. Mode max-stak tidak ditampilkan untuk item max stack 1. Pindah mode reset quantity ke 1.
+File terpisah untuk mode max-stak, juga memakai `global` dan `categories.<id>` agar override per kategori tersendiri. Bedanya: quantity dihitung bundel, maksimum 64 bundel untuk semua item yang mendukung (max stack > 1), slot 13 berisi chest dengan jumlah item = jumlah bundel, dan slot 32 memakai material `BUNDLE` untuk kembali ke mode per-quantity. Tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`; chest slot 13 menampilkan max stack item, `bundel/64`, total item (`bundel × max stack`), dan total harga. Mode max-stak tidak ditampilkan untuk item max stack 1. Pindah mode reset quantity ke 1.
+
+Catatan: ini mengasumsikan material slot 13 punya max stack 64. `CHEST` standar di Paper umumnya max stack 1; kalau chest Anda belum dikonfigurasi sebagai item stackable 64, tampilan jumlah >1 tidak akan benar.
 
 ### File kategori
 
@@ -412,3 +414,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.44 | GUI pembelian berjumlah: klik kiri/kanan item kategori membuka GUI 4 baris, tombol `+32`/`+16`/`+1` dan `-1`/`-16`/`-32`, slot item dengan amount sesuai quantity, lore jumlah/unit/total, confirm hijau/merah, back, chest placeholder, dan inventory-full drop/refund. Ditambah `Shops/gui.yml` global + override per kategori untuk tampilan. |
 | 2026-12-26 | 1.2.45 | Mode max-stak: slot 32 chest membuka GUI bundle, slot 13 chest informasi max stack/bundel/64/total item/total harga, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali ke per-quantity. Ditambah `Shops/gui-max-stak.yml` terpisah; max stack 1 tanpa mode max-stak; pindah mode reset quantity. |
 | 2026-12-27 | 1.2.46 | Perbaikan mode max-stak: tombol `+5`/`+3` dan `-5`/`-3` kini memproses perubahan bundel. Ditambah `max-stack-unavailable` dan penanganan drop per chunk. |
+| 2026-12-27 | 1.2.47 | Slot 13 max-stak kini diisi chest dengan `amount = jumlah bundel` (1–64), bukan chest 1; lore tetap max stack/bundel/total item/total harga. |
