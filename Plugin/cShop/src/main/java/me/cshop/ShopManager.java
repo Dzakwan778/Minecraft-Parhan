@@ -625,11 +625,11 @@ public class ShopManager {
         String action = slotDef.action;
         if (action == null || "none".equals(action)) return;
         switch (action) {
-            case "add-32" -> changePurchaseQuantity(p, session, 32);
-            case "add-16" -> changePurchaseQuantity(p, session, 16);
+            case "add-5" -> changePurchaseQuantity(p, session, 5);
+            case "add-3" -> changePurchaseQuantity(p, session, 3);
             case "add-1" -> changePurchaseQuantity(p, session, 1);
-            case "remove-32" -> changePurchaseQuantity(p, session, -32);
-            case "remove-16" -> changePurchaseQuantity(p, session, -16);
+            case "remove-5" -> changePurchaseQuantity(p, session, -5);
+            case "remove-3" -> changePurchaseQuantity(p, session, -3);
             case "remove-1" -> changePurchaseQuantity(p, session, -1);
             case "back" -> closeAndReturnToCategory(p, session);
             case "confirm" -> purchaseItem(p, session);

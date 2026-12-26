@@ -2,7 +2,7 @@
 
 Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kategori, beli/jual lewat klik, dan currency fleksibel lewat Vault serta ExcellentEconomy. Plugin ini dikembangkan bertahap agar makin mirip ShopGUI+, dengan prioritas pada transaksi yang aman.
 
-> Status: 2026-12-26 — v1.2.45. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
+> Status: 2026-12-27 — v1.2.46. Build `./mvnw clean package` hijau dengan 7 unit test. GUI pembelian berjumlah, mode max-stak, `Shops/gui.yml`, dan `Shops/gui-max-stak.yml` sudah ada; tombol `+5`/`+3`/`-5`/`-3` max-stak sudah terdaftar. Uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
 
 > Catatan ExcellentEconomy: ExcellentEconomy 2.8.0 secara resmi mendukung Paper 1.21.8 sampai 26.1.2, bukan 26.3. Kalau Anda memakai Paper 26.3, verifikasi EE 2.8.0 berjalan di console dan uji transaksi `coins`. Kalau EE bermasalah, pilih salah satu: pakai EE versi yang mendukung 26.3, turunkan Paper ke 26.1.2, atau pakai Vault-only satu currency. cShop tetap bisa diload tanpa EE (`softdepend`), tetapi Vault wajib.
 
@@ -411,3 +411,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.43 | `/sell` tab completion hanya menampilkan `hand`/`handall`/`all`; item jual dihapus dari suggestion. |
 | 2026-12-26 | 1.2.44 | GUI pembelian berjumlah: klik kiri/kanan item kategori membuka GUI 4 baris, tombol `+32`/`+16`/`+1` dan `-1`/`-16`/`-32`, slot item dengan amount sesuai quantity, lore jumlah/unit/total, confirm hijau/merah, back, chest placeholder, dan inventory-full drop/refund. Ditambah `Shops/gui.yml` global + override per kategori untuk tampilan. |
 | 2026-12-26 | 1.2.45 | Mode max-stak: slot 32 chest membuka GUI bundle, slot 13 chest informasi max stack/bundel/64/total item/total harga, tombol `+5`/`+3`/`+1` dan `-1`/`-3`/`-5`, maksimum 64 bundel untuk semua item, slot 32 `BUNDLE` kembali ke per-quantity. Ditambah `Shops/gui-max-stak.yml` terpisah; max stack 1 tanpa mode max-stak; pindah mode reset quantity. |
+| 2026-12-27 | 1.2.46 | Perbaikan mode max-stak: tombol `+5`/`+3` dan `-5`/`-3` kini memproses perubahan bundel. Ditambah `max-stack-unavailable` dan penanganan drop per chunk. |
